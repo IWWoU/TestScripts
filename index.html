@@ -149,6 +149,7 @@
       startBtn.disabled = true;
       stopBtn.disabled = false;
       intervalSelect.disabled = true;
+      speedSelect.disabled = true;
 
       // Android Chromeの音声再生制限をユーザー操作時に解除
       window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
@@ -208,6 +209,7 @@
       startBtn.disabled = false;
       stopBtn.disabled = true;
       intervalSelect.disabled = false;
+      speedSelect.disabled = false;
     }
 
     stopBtn.addEventListener('click', stopTracking);
