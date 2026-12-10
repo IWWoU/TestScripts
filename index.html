@@ -48,8 +48,10 @@
   <div class="control-group">
     <label for="intervalSelect">読み上げ間隔：</label>
     <select id="intervalSelect">
+      <option value="1000" selected>1秒ごと</option>
+      <option value="1500">1.5秒ごと</option>
       <option value="2000">2秒ごと</option>
-      <option value="3000" selected>3秒ごと</option>
+      <option value="3000">3秒ごと</option>
       <option value="4000">4秒ごと</option>
       <option value="5000">5秒ごと</option>
     </select>
@@ -117,7 +119,7 @@
       window.speechSynthesis.cancel();
 
       const roundedSpeed = Math.round(latestSpeedKmh);
-      const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}キロ`);
+      const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
       utterance.rate = 1.25; // 2秒間隔でも聞き取りやすいよう少し早口に設定
 
