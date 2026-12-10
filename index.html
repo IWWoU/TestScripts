@@ -134,6 +134,7 @@
       const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
       utterance.rate = Number(speakSpeed); // 読み上げ速度をユーザー指定の数値に設定
+      utterance.rate = 1.25
 
       window.speechSynthesis.speak(utterance);
     }
