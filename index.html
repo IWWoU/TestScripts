@@ -56,6 +56,15 @@
       <option value="5000">5秒ごと</option>
     </select>
   </div>
+  <div class="control-group">
+    <label for="speachSpeed">読み上げ速度：</label>
+    <select id="speachSpeed">
+      <option value="0.8">0.8倍</option>
+      <option value="1.0">1倍</option>
+      <option value="1.25" selected>1.25倍</option>
+      <option value="1.5">1.5倍</option>
+    </select>
+  </div>
 
   <div class="speed-box">
     <span id="speedDisplay">--</span> <span class="unit">km/h</span>
@@ -74,6 +83,7 @@
   <script>
     let watchId = null;
     let speakTimer = null;
+    let speachSpeed = null;
     let wakeLock = null;
     let latestSpeedKmh = null;
     let isTracking = false;
@@ -84,6 +94,7 @@
     const intervalSelect = document.getElementById('intervalSelect');
     const startBtn = document.getElementById('startBtn');
     const stopBtn = document.getElementById('stopBtn');
+    const speedSelect = document.getElementById('speachSpeed');
 
     // 1. Wake Lock（画面常時点灯）の取得
     async function requestWakeLock() {
@@ -121,7 +132,7 @@
       const roundedSpeed = Math.round(latestSpeedKmh);
       const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
-      utterance.rate = 1.25; // 2秒間隔でも聞き取りやすいよう少し早口に設定
+      utterance.rate = speachSpeed; // 読み上げ速度をユーザー指定の数値に設定
 
       window.speechSynthesis.speak(utterance);
     }
