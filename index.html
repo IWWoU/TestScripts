@@ -129,7 +129,7 @@
       window.speechSynthesis.cancel();
 
       const roundedSpeed = Math.round(latestSpeedKmh);
-      const speakSpeed = Number(speedSelect.selected);
+      const speakSpeed = Number(speachSpeedSelect.selected);
       const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
       utterance.rate = Number(speachSpeedSelect) / 100; // 読み上げ速度をユーザー指定の数値に設定
