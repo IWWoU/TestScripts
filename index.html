@@ -43,7 +43,7 @@
 </head>
 <body>
 
-  <h2>GPS速度 音声読み上げ V0.0.8</h2>
+  <h2>GPS速度 音声読み上げ V0.0.9</h2>
   <div class="control-group">
     <label for="intervalSelect">読み上げ間隔：</label>
     <select id="intervalSelect">
@@ -129,10 +129,11 @@
       window.speechSynthesis.cancel();
 
       const roundedSpeed = Math.round(latestSpeedKmh);
-      const speakSpeed = parseFloat(speachSpeedSelect.selected);
+      const speachSpeed = parseFloat(speachSpeedSelect.selected);
+      speachSpeed = Number.isNaN(speachSpeed) ? 1.25 : speachSpeed;
       const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
-      utterance.rate = speakSpeed; // 読み上げ速度をユーザー指定の数値に設定
+      utterance.rate = speachSpeed; // 読み上げ速度をユーザー指定の数値に設定
      // utterance.rate = 1.25
 
       window.speechSynthesis.speak(utterance);
