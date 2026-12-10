@@ -56,8 +56,8 @@
     </select>
   </div>
   <div class="control-group">
-    <label for="speachSpeed">読み上げ速度：</label>
-    <select id="speachSpeed">
+    <label for="speachSpeedSelect">読み上げ速度：</label>
+    <select id="speachSpeedSelect">
       <option value="080">0.8倍</option>
       <option value="100">1倍</option>
       <option value="125" selected>1.25倍</option>
@@ -93,7 +93,7 @@
     const intervalSelect = document.getElementById('intervalSelect');
     const startBtn = document.getElementById('startBtn');
     const stopBtn = document.getElementById('stopBtn');
-    const speedSelect = document.getElementById('speachSpeed');
+    const speachSpeedSelect = document.getElementById('speachSpeedSelect');
 
     // 1. Wake Lock（画面常時点灯）の取得
     async function requestWakeLock() {
@@ -132,7 +132,7 @@
       const speakSpeed = Number(speedSelect.selected);
       const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
-      utterance.rate = Number(speakSpeed) / 100; // 読み上げ速度をユーザー指定の数値に設定
+      utterance.rate = Number(speachSpeedSelect) / 100; // 読み上げ速度をユーザー指定の数値に設定
      // utterance.rate = 1.25
 
       window.speechSynthesis.speak(utterance);
@@ -149,7 +149,7 @@
       startBtn.disabled = true;
       stopBtn.disabled = false;
       intervalSelect.disabled = true;
-      speedSelect.disabled = true;
+      speachSpeedSelect.disabled = true;
 
       // Android Chromeの音声再生制限をユーザー操作時に解除
       window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
@@ -209,7 +209,7 @@
       startBtn.disabled = false;
       stopBtn.disabled = true;
       intervalSelect.disabled = false;
-      speedSelect.disabled = false;
+      speachSpeedSelect.disabled = false;
     }
 
     stopBtn.addEventListener('click', stopTracking);
