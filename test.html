@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPS速度 音声読み上げ (Android/WakeLock対応)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      line-height: 1.6;
+      background-color: #121212;
+      color: #ffffff;
+    }
+    .speed-box {
+      font-size: 3.5rem;
+      font-weight: bold;
+      margin: 20px 0;
+      color: #4caf50;
+    }
+    .unit { font-size: 1.5rem; color: #cccccc; }
+    .control-group { margin-bottom: 15px; }
+    select, button {
+      padding: 12px 20px;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      border: none;
+    }
+    button { font-weight: bold; cursor: pointer; margin-right: 10px; }
+    #startBtn { background-color: #2196f3; color: white; }
+    #startBtn:disabled { background-color: #555555; }
+    #stopBtn { background-color: #f44336; color: white; }
+    #stopBtn:disabled { background-color: #555555; }
+    .status-panel {
+      background: #1e1e1e;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: #bbbbbb;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>GPS速度 音声読み上げ</h2>
+
+  <div class="control-group">
+    <label for="intervalSelect">読み上げ間隔：</label>
+    <select id="intervalSelect">
+      <option value="2000">2秒ごと</option>
+      <option value="3000" selected>3秒ごと</option>
+      <option value="4000">4秒ごと</option>
+      <option value="5000">5秒ごと</option>
+    </select>
+  </div>
+
+  <div class="speed-box">
+    <span id="speedDisplay">--</span> <span class="unit">km/h</span>
+  </div>
+
+  <div>
+    <button id="startBtn">計測開始</button>
+    <button id="stopBtn" disabled>停止</button>
+  </div>
+
+  <div class="status-panel">
+    <div>GPS状態: <span id="gpsStatus">停止中</span></div>
+    <div>画面スリープ防止: <span id="wakeLockStatus">無効</span></div>
+  </div>
+
+  <script>
+    let watchId = null;
+    let speakTimer = null;
+    let wakeLock = null;
+    let latestSpeedKmh = null;
+    let isTracking = false;
+
+    const speedDisplay = document.getElementById('speedDisplay');
+    const gpsStatus = document.getElementById('gpsStatus');
+    const wakeLockStatus = document.getElementById('wakeLockStatus');
+    const intervalSelect = document.getElementById('intervalSelect');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    // 1. Wake Lock（画面常時点灯）の取得
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        wakeLockStatus.textContent = '非対応ブラウザ';
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLockStatus.textContent = '有効（常時点灯中）';
+        wakeLock.addEventListener('release', () => {
+          wakeLockStatus.textContent = '解除されました';
+        });
+      } catch (err) {
+        wakeLockStatus.textContent = `エラー (${err.name})`;
+      }
+    }
+
+    // Wake Lockの解除
+    async function releaseWakeLock() {
+      if (wakeLock !== null) {
+        await wakeLock.release();
+        wakeLock = null;
+        wakeLockStatus.textContent = '無効';
+      }
+    }
+
+    // 2. 音声読み上げ（km/h）
+    function speakSpeed() {
+      if (latestSpeedKmh === null) return;
+
+      // 前の発話が残っていればキャンセルして遅延を防ぐ
+      window.speechSynthesis.cancel();
+
+      const roundedSpeed = Math.round(latestSpeedKmh);
+      const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}キロ`);
+      utterance.lang = 'ja-JP';
+      utterance.rate = 1.25; // 2秒間隔でも聞き取りやすいよう少し早口に設定
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 3. 計測開始処理
+    startBtn.addEventListener('click', async () => {
+      if (!('geolocation' in navigator)) {
+        alert('このブラウザはGPSに対応していません。');
+        return;
+      }
+
+      isTracking = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      intervalSelect.disabled = true;
+
+      // Android Chromeの音声再生制限をユーザー操作時に解除
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+
+      // 画面スリープ防止を有効化
+      await requestWakeLock();
+
+      gpsStatus.textContent = 'GPS測位中...';
+
+      // GPS監視開始（フィルターなしの生値）
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const rawSpeedMs = position.coords.speed;
+          if (rawSpeedMs !== null) {
+            latestSpeedKmh = rawSpeedMs * 3.6;
+            speedDisplay.textContent = latestSpeedKmh.toFixed(1);
+            gpsStatus.textContent = '計測中（生データ受信）';
+          } else {
+            latestSpeedKmh = 0;
+            speedDisplay.textContent = '0.0';
+            gpsStatus.textContent = '静止中 または 速度データなし';
+          }
+        },
+        (error) => {
+          gpsStatus.textContent = `GPSエラー: ${error.message}`;
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 5000
+        }
+      );
+
+      // 指定間隔での読み上げ開始
+      const intervalMs = Number(intervalSelect.value);
+      speakTimer = setInterval(speakSpeed, intervalMs);
+    });
+
+    // 4. 停止処理
+    async function stopTracking() {
+      isTracking = false;
+
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      if (speakTimer !== null) {
+        clearInterval(speakTimer);
+        speakTimer = null;
+      }
+      window.speechSynthesis.cancel();
+      await releaseWakeLock();
+
+      latestSpeedKmh = null;
+      speedDisplay.textContent = '--';
+      gpsStatus.textContent = '停止中';
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      intervalSelect.disabled = false;
+    }
+
+    stopBtn.addEventListener('click', stopTracking);
+
+    // 5. Android特有の挙動対策：他アプリから戻った際にWake Lockを再取得
+    document.addEventListener('visibilitychange', async () => {
+      if (isTracking && document.visibilityState === 'visible') {
+        await requestWakeLock();
+      }
+    });
+  </script>
+</body>
+</html>
+
