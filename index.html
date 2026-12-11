@@ -129,7 +129,7 @@
       window.speechSynthesis.cancel();
 
       const roundedSpeed = Math.round(latestSpeedKmh);
-      const _speachSpeed = parseFloat(speachSpeedSelect.selected);
+      const _speachSpeed = Number(speachSpeedSelect.value);
       const speachSpeed = Number.isNaN(_speachSpeed) ? 1.25 : _speachSpeed;
       const utterance = new SpeechSynthesisUtterance(`${roundedSpeed}`);
       utterance.lang = 'ja-JP';
